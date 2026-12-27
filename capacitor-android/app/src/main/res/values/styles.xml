@@ -18,5 +18,9 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">#FAF6EC</item>
+        <item name="android:navigationBarColor">#FAF6EC</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
