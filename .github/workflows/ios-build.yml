@@ -36,6 +36,10 @@ jobs:
       - name: Sync Capacitor iOS
         run: npx cap sync ios
 
+      - name: Install CocoaPods dependencies
+        working-directory: capacitor-ios/App
+        run: pod install
+
       - name: Build unsigned iOS app
         working-directory: capacitor-ios/App
         run: |
@@ -46,11 +50,15 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
             build
 
       - name: Package unsigned .ipa
         working-directory: capacitor-ios/App
         run: |
+          rm -rf Payload Jaanus-Farm-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
           zip -r Jaanus-Farm-unsigned.ipa Payload

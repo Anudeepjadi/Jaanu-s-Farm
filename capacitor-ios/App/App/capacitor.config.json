@@ -1,0 +1,15 @@
+{
+	"appId": "com.jaanus.farm",
+	"appName": "Jaanu's Farm",
+	"webDir": "dist",
+	"android": {
+		"path": "capacitor-android"
+	},
+	"ios": {
+		"path": "capacitor-ios"
+	},
+	"server": {
+		"androidScheme": "https"
+	},
+	"packageClassList": []
+}
