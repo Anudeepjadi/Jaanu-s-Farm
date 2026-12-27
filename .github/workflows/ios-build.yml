@@ -12,10 +12,20 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'capacitor-ios/**'
+      - '.github/workflows/ios-build.yml'
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  COCOAPODS_DISABLE_STATS: 'true'
 
 jobs:
   build-ios:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,23 +35,51 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Show build toolchain versions
+        run: |
+          node -v
+          npm -v
+          xcodebuild -version
+          pod --version
+
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build web app
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: npm run build
 
-      - name: Sync Capacitor iOS
-        run: npx cap sync ios
+      - name: Copy web assets to Capacitor iOS
+        run: npx --no-install cap copy ios
 
-      - name: Install CocoaPods dependencies
+      - name: Verify generated iOS resources
+        working-directory: capacitor-ios/App/App
+        run: |
+          test -f capacitor.config.json
+          test -f public/index.html
+          if [ ! -f config.xml ]; then
+            cat > config.xml <<'EOF'
+          <?xml version='1.0' encoding='utf-8'?>
+          <widget version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+            <access origin="*" />
+          </widget>
+          EOF
+          fi
+          ls -la
+
+      - name: Install CocoaPods dependencies (local only)
         working-directory: capacitor-ios/App
-        run: pod install
+        timeout-minutes: 3
+        run: |
+          pod install --no-repo-update --verbose
+          test -f Podfile.lock
+          test -f Pods/Manifest.lock
+          test -f "Pods/Target Support Files/Pods-App/Pods-App.release.xcconfig"
 
       - name: Build unsigned iOS app
         working-directory: capacitor-ios/App
+        timeout-minutes: 6
         run: |
           xcodebuild \
             -workspace App.xcworkspace \
@@ -49,22 +87,31 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
             ENABLE_USER_SCRIPT_SANDBOXING=NO \
             build
 
       - name: Package unsigned .ipa
         working-directory: capacitor-ios/App
         run: |
+          test -d build/Build/Products/Release-iphoneos/App.app
           rm -rf Payload Jaanus-Farm-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
-          zip -r Jaanus-Farm-unsigned.ipa Payload
+          zip -r -y Jaanus-Farm-unsigned.ipa Payload
+          ls -lh Jaanus-Farm-unsigned.ipa
 
       - name: Upload Jaanus-Farm-unsigned.ipa
         uses: actions/upload-artifact@v4
         with:
           name: Jaanus-Farm-iOS-IPA
           path: capacitor-ios/App/Jaanus-Farm-unsigned.ipa
+          if-no-files-found: error
