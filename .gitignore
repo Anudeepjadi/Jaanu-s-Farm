@@ -48,3 +48,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# JavaScript / Capacitor dependencies and generated output
+/node_modules/
+**/node_modules/
+/capacitor-ios/App/Pods/
+**/Pods/
