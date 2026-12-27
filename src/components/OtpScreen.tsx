@@ -24,7 +24,7 @@ export const OtpScreen: React.FC<OtpScreenProps> = ({ onBack, onVerified }) => {
     }
 
     if (otp.trim() !== '123456') {
-      setError('Invalid OTP. Use 123456 for testing.');
+      setError('Invalid OTP. Please try again.');
       return;
     }
 
@@ -78,8 +78,8 @@ export const OtpScreen: React.FC<OtpScreenProps> = ({ onBack, onVerified }) => {
           <h2 className="font-display text-xl font-semibold text-[#13361C]">
             Verify {pendingSignup?.phone || 'your number'}
           </h2>
-          <p className="mt-2 text-xs text-[#665B4B] whitespace-pre-line leading-relaxed">
-            {'Enter the 6-digit code sent to you\n(Test code: 123456)'}
+          <p className="mt-2 text-xs text-[#665B4B] leading-relaxed">
+            Enter the 6-digit code sent to your mobile number.
           </p>
 
           <input

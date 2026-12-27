@@ -22,6 +22,10 @@ import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions'
 import type { Coordinates } from '../types';
 import { BrandLogo } from './BrandLogo';
 
+const HAS_GOOGLE_MAPS_KEY = Boolean(
+  (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? ''
+);
+
 interface LocationPickerScreenProps {
   initialCoords?: Coordinates | null;
   onBack: () => void;
@@ -59,7 +63,7 @@ const MapCameraSync: React.FC<MapCameraSyncProps> = ({
   return null;
 };
 
-export const LocationPickerScreen: React.FC<LocationPickerScreenProps> = ({
+const GoogleLocationPickerScreen: React.FC<LocationPickerScreenProps> = ({
   initialCoords,
   onBack,
   onConfirm,
@@ -367,4 +371,100 @@ export const LocationPickerScreen: React.FC<LocationPickerScreenProps> = ({
       </div>
     </div>
   );
+};
+
+const MissingGoogleMapsKeyPicker: React.FC<LocationPickerScreenProps> = ({
+  initialCoords,
+  onBack,
+  onConfirm,
+}) => {
+  const [selected, setSelected] = useState<Coordinates>(
+    initialCoords || DEFAULT_CENTER
+  );
+  const [locating, setLocating] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+
+  const handleUseGps = async () => {
+    setLocating(true);
+    setStatusMsg('');
+    const pos = await getCurrentPosition();
+    setLocating(false);
+    if (!pos) {
+      setStatusMsg('Could not get GPS location. Please enable location permission.');
+      return;
+    }
+    setSelected(pos);
+    setStatusMsg(`GPS updated: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[1100] bg-[#FAF6EC] flex flex-col">
+      <header className="h-14 bg-white border-b border-[#E3D7BC] px-4 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Go back"
+          className="w-9 h-9 rounded-full bg-[#F4EDE0] flex items-center justify-center text-[#13361C] hover:bg-[#EDE2C6]"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <div className="flex items-center gap-2">
+          <BrandLogo size="xs" />
+          <h2 className="font-display text-lg font-semibold text-[#13361C]">
+            Set Delivery Location
+          </h2>
+        </div>
+        <div className="w-9" />
+      </header>
+
+      <div className="flex-1 flex items-center justify-center p-5">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-[#E3D7BC] shadow-lg p-6 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F4EDE0] text-[#13361C] flex items-center justify-center">
+            <MapPin className="w-7 h-7" />
+          </div>
+          <div>
+            <h3 className="font-display text-xl font-semibold text-[#13361C]">
+              Google Maps Key Required
+            </h3>
+            <p className="mt-1.5 text-xs text-[#665B4B] leading-relaxed">
+              Add <code className="px-1.5 py-0.5 rounded bg-[#FAF6EC] text-[#13361C] font-semibold">VITE_GOOGLE_MAPS_API_KEY</code> to your <code className="px-1.5 py-0.5 rounded bg-[#FAF6EC] text-[#13361C] font-semibold">.env</code> file and rebuild to load Google Maps here.
+            </p>
+          </div>
+          <p className="text-[11px] text-[#665B4B] tabular-nums">
+            Current coordinates: {selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}
+          </p>
+          {statusMsg && (
+            <p className="text-xs font-medium text-[#5E8439]">{statusMsg}</p>
+          )}
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => void handleUseGps()}
+              disabled={locating}
+              className="flex-1 h-11 rounded-xl border border-[#E3D7BC] bg-[#FAF6EC] text-[#13361C] text-xs font-bold hover:bg-[#EDE2C6] flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <LocateFixed className="w-4 h-4" />
+              <span>{locating ? 'Locating...' : 'Use Current GPS'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onConfirm(selected)}
+              className="flex-1 h-11 rounded-xl bg-[#13361C] text-[#FBF6E9] text-xs font-bold hover:bg-[#0E2915]"
+            >
+              Confirm Location
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const LocationPickerScreen: React.FC<LocationPickerScreenProps> = (
+  props
+) => {
+  if (!HAS_GOOGLE_MAPS_KEY) {
+    return <MissingGoogleMapsKeyPicker {...props} />;
+  }
+  return <GoogleLocationPickerScreen {...props} />;
 };

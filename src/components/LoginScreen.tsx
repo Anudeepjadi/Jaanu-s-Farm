@@ -46,7 +46,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#FAF6EC] to-[#F1E8D2] flex items-center justify-center px-5 py-10">
+    <div className="min-h-screen w-full bg-gradient-to-b from-[#FAF6EC] to-[#F1E8D2] flex items-center justify-center px-5 pt-10 pb-24">
       <div className="w-full max-w-md bg-white rounded-3xl border border-[#E3D7BC] p-7 sm:p-9 shadow-xl shadow-[#4F3017]/8 flex flex-col items-center">
         <div className="p-1.5 rounded-full bg-[#FAF6EC] ring-2 ring-[#D9C79B] mb-4">
           <BrandLogo size="lg" ring={false} />

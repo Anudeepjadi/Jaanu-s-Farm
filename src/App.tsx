@@ -10,6 +10,7 @@ import { OtpScreen } from './components/OtpScreen';
 import { HomeShell } from './components/HomeShell';
 import { AdminDashboard } from './components/AdminDashboard';
 import { Toast } from './components/Toast';
+import { InstallAppButton } from './components/InstallAppButton';
 
 const GOOGLE_MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
@@ -66,6 +67,10 @@ const AppRouter: React.FC = () => {
       {screen === 'admin' && (
         <AdminDashboard onLogout={() => void handleLogout()} />
       )}
+      <InstallAppButton
+        hidden={screen === 'splash'}
+        placement={screen === 'home' ? 'home' : screen === 'admin' ? 'admin' : 'auth'}
+      />
       <Toast />
     </>
   );

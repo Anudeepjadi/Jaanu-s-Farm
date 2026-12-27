@@ -177,7 +177,29 @@ async function hashSecret(input: string): Promise<string> {
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
   }
-  return `fb:${btoa(input)}`;
+  return fallbackHash(input);
+}
+
+function fallbackHash(input: string): string {
+  const bytes = new TextEncoder().encode(`jaanus-farm-salt:${input}`);
+  let h1 = 0xdeadbeef ^ bytes.length;
+  let h2 = 0x41c6ce57 ^ bytes.length;
+  for (let i = 0; i < bytes.length; i += 1) {
+    const ch = bytes[i];
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `h:${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+function legacyBtoaHash(input: string): string | null {
+  try {
+    return `fb:${btoa(input)}`;
+  } catch {
+    return null;
+  }
 }
 
 function generateId(prefix = 'ord'): string {
@@ -322,10 +344,27 @@ export async function signInUser(
   }
 
   const users = readJson<StoredLocalUser[]>(KEYS.USERS, []);
+  if (users.length === 0) {
+    return {
+      error: 'No account found. Please tap "Register Now" to create an account.',
+    };
+  }
   const passwordHash = await hashSecret(trimmedPass);
+  const altHash = fallbackHash(trimmedPass);
+  const legacyHash = legacyBtoaHash(trimmedPass);
   const existing = users.find((u) => u.email.toLowerCase() === normalizedEmail);
-  if (!existing || existing.passwordHash !== passwordHash) {
-    return { error: 'Invalid email or password.' };
+  if (!existing) {
+    return {
+      error:
+        'Account not found on this device. Tap "Register Now" to create one.',
+    };
+  }
+  const matches =
+    existing.passwordHash === passwordHash ||
+    existing.passwordHash === altHash ||
+    (legacyHash !== null && existing.passwordHash === legacyHash);
+  if (!matches) {
+    return { error: 'Incorrect password. Please try again.' };
   }
 
   existing.lastLogin = 'Just now';

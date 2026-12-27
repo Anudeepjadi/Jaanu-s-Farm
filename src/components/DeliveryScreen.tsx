@@ -29,6 +29,10 @@ import { formatOrderCode, type Coordinates, type OrderStatus } from '../types';
 import { BrandLogo } from './BrandLogo';
 import deliveryBikeImg from '../assets/images/jaanu_delivery_bike_1798368361777.jpg';
 
+const HAS_GOOGLE_MAPS_KEY = Boolean(
+  (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? ''
+);
+
 interface DeliveryScreenProps {
   orderId: string;
   customerLat?: number;
@@ -367,102 +371,116 @@ export const DeliveryScreen: React.FC<DeliveryScreenProps> = ({
       } w-full bg-[#FAF6EC] flex flex-col overflow-hidden`}
     >
       <div className="relative flex-1 min-h-[240px]">
-        <GoogleMap
-          mapId="DEMO_MAP_ID"
-          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-          defaultCenter={customerPos}
-          defaultZoom={15}
-          mapTypeId={mapTypeId}
-          gestureHandling="greedy"
-          disableDefaultUI
-          zoomControl
-          className="w-full h-full"
-        >
-          <LiveRouteLayer
-            origin={partnerLocation}
-            destination={customerPos}
+        {HAS_GOOGLE_MAPS_KEY ? (
+          <GoogleMap
+            mapId="DEMO_MAP_ID"
+            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+            defaultCenter={customerPos}
+            defaultZoom={15}
             mapTypeId={mapTypeId}
-            recenterSignal={recenterSignal}
-            onSummary={handleSummary}
-          />
-
-          {/* Customer drop-off pin — Jaanu's Farm logo teardrop location marker */}
-          <AdvancedMarker
-            position={customerPos}
-            title="Delivery Address"
-            zIndex={20}
-            onClick={() => setActiveInfo('customer')}
+            gestureHandling="greedy"
+            disableDefaultUI
+            zoomControl
+            className="w-full h-full"
           >
-            <div className="flex flex-col items-center cursor-pointer transition-transform hover:scale-105">
-              <div className="w-11 h-11 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#E6D4A3]/90 shadow-xl flex items-center justify-center overflow-hidden p-0.5">
-                <BrandLogo size="sm" ring={false} className="w-full h-full" />
-              </div>
-              <div className="w-3 h-3 bg-[#13361C] rotate-45 -mt-2 border-r border-b border-[#E6D4A3]/70 shadow-sm" />
-              <div className="w-5 h-1.5 rounded-full bg-[#13361C]/30 blur-[1px] mt-0.5" />
-            </div>
-          </AdvancedMarker>
+            <LiveRouteLayer
+              origin={partnerLocation}
+              destination={customerPos}
+              mapTypeId={mapTypeId}
+              recenterSignal={recenterSignal}
+              onSummary={handleSummary}
+            />
 
-          {/* Delivery partner — Zomato/Blinkit-style Jaanu's Farm scooter rider */}
-          {partnerLocation && (() => {
-            const facingLeft = partnerLocation.lng > customerPos.lng;
-            return (
-              <AdvancedMarker
-                position={partnerLocation}
-                title="Jaanu's Farm Express"
-                zIndex={30}
-                onClick={() => setActiveInfo('partner')}
-              >
-                <div className="relative flex flex-col items-center cursor-pointer transition-transform hover:scale-105">
-                  <div className="relative flex items-center justify-center">
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-full bg-[#5E8439]/35 animate-ping"
-                    />
-                    <div className="relative w-14 h-14 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#B68B38]/80 shadow-2xl overflow-hidden flex items-center justify-center p-0.5">
-                      <img
-                        src={deliveryBikeImg}
-                        alt="Jaanu's Farm Delivery Bike"
-                        className={`w-full h-full object-contain scale-[1.08] ${
-                          facingLeft ? '-scale-x-[1.08]' : ''
-                        }`}
-                      />
-                    </div>
-                  </div>
-                  <div className="relative z-10 -mt-1 px-2 py-0.5 rounded-full bg-[#13361C] text-[#FBF6E9] text-[9px] leading-none font-bold tracking-wide shadow-md border border-[#E6D4A3]/80 whitespace-nowrap">
-                    Jaanu&apos;s Farm
-                  </div>
-                  <div className="relative z-0 w-2.5 h-2.5 rounded-full bg-[#5E8439] border-2 border-white shadow -mt-0.5" />
-                </div>
-              </AdvancedMarker>
-            );
-          })()}
-
-          {activeInfo === 'customer' && (
-            <InfoWindow
+            {/* Customer drop-off pin — Jaanu's Farm logo teardrop location marker */}
+            <AdvancedMarker
               position={customerPos}
-              onCloseClick={() => setActiveInfo(null)}
+              title="Delivery Address"
+              zIndex={20}
+              onClick={() => setActiveInfo('customer')}
             >
-              <div className="text-xs max-w-[200px] p-0.5">
-                <p className="font-bold text-[#13361C]">Delivery Address</p>
-                <p className="text-[#665B4B] mt-0.5">{deliveryAddress}</p>
+              <div className="flex flex-col items-center cursor-pointer transition-transform hover:scale-105">
+                <div className="w-11 h-11 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#E6D4A3]/90 shadow-xl flex items-center justify-center overflow-hidden p-0.5">
+                  <BrandLogo size="sm" ring={false} className="w-full h-full" />
+                </div>
+                <div className="w-3 h-3 bg-[#13361C] rotate-45 -mt-2 border-r border-b border-[#E6D4A3]/70 shadow-sm" />
+                <div className="w-5 h-1.5 rounded-full bg-[#13361C]/30 blur-[1px] mt-0.5" />
               </div>
-            </InfoWindow>
-          )}
+            </AdvancedMarker>
 
-          {activeInfo === 'partner' && partnerLocation && (
-            <InfoWindow
-              position={partnerLocation}
-              onCloseClick={() => setActiveInfo(null)}
-            >
-              <div className="text-xs p-0.5">
-                <p className="font-bold text-[#4F3017]">Jaanu&apos;s Farm Express</p>
-                <p className="text-[#665B4B] mt-0.5">
-                  {distanceLabel ? `${distanceLabel} away` : 'Live GPS active'}
-                </p>
-              </div>
-            </InfoWindow>
-          )}
-        </GoogleMap>
+            {/* Delivery partner — Zomato/Blinkit-style Jaanu's Farm scooter rider */}
+            {partnerLocation && (() => {
+              const facingLeft = partnerLocation.lng > customerPos.lng;
+              return (
+                <AdvancedMarker
+                  position={partnerLocation}
+                  title="Jaanu's Farm Express"
+                  zIndex={30}
+                  onClick={() => setActiveInfo('partner')}
+                >
+                  <div className="relative flex flex-col items-center cursor-pointer transition-transform hover:scale-105">
+                    <div className="relative flex items-center justify-center">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full bg-[#5E8439]/35 animate-ping"
+                      />
+                      <div className="relative w-14 h-14 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#B68B38]/80 shadow-2xl overflow-hidden flex items-center justify-center p-0.5">
+                        <img
+                          src={deliveryBikeImg}
+                          alt="Jaanu's Farm Delivery Bike"
+                          className={`w-full h-full object-contain scale-[1.08] ${
+                            facingLeft ? '-scale-x-[1.08]' : ''
+                          }`}
+                        />
+                      </div>
+                    </div>
+                    <div className="relative z-10 -mt-1 px-2 py-0.5 rounded-full bg-[#13361C] text-[#FBF6E9] text-[9px] leading-none font-bold tracking-wide shadow-md border border-[#E6D4A3]/80 whitespace-nowrap">
+                      Jaanu&apos;s Farm
+                    </div>
+                    <div className="relative z-0 w-2.5 h-2.5 rounded-full bg-[#5E8439] border-2 border-white shadow -mt-0.5" />
+                  </div>
+                </AdvancedMarker>
+              );
+            })()}
+
+            {activeInfo === 'customer' && (
+              <InfoWindow
+                position={customerPos}
+                onCloseClick={() => setActiveInfo(null)}
+              >
+                <div className="text-xs max-w-[200px] p-0.5">
+                  <p className="font-bold text-[#13361C]">Delivery Address</p>
+                  <p className="text-[#665B4B] mt-0.5">{deliveryAddress}</p>
+                </div>
+              </InfoWindow>
+            )}
+
+            {activeInfo === 'partner' && partnerLocation && (
+              <InfoWindow
+                position={partnerLocation}
+                onCloseClick={() => setActiveInfo(null)}
+              >
+                <div className="text-xs p-0.5">
+                  <p className="font-bold text-[#4F3017]">Jaanu&apos;s Farm Express</p>
+                  <p className="text-[#665B4B] mt-0.5">
+                    {distanceLabel ? `${distanceLabel} away` : 'Live GPS active'}
+                  </p>
+                </div>
+              </InfoWindow>
+            )}
+          </GoogleMap>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center p-6 bg-[#FAF6EC]">
+            <div className="max-w-sm bg-white rounded-2xl border border-[#E3D7BC] shadow-md p-5 text-center space-y-2">
+              <MapPin className="w-7 h-7 mx-auto text-[#13361C]" />
+              <p className="font-display text-lg font-semibold text-[#13361C]">
+                Google Maps Key Required
+              </p>
+              <p className="text-xs text-[#665B4B] leading-relaxed">
+                Set <code className="px-1 py-0.5 rounded bg-[#FAF6EC] text-[#13361C] font-semibold">VITE_GOOGLE_MAPS_API_KEY</code> in <code className="px-1 py-0.5 rounded bg-[#FAF6EC] text-[#13361C] font-semibold">.env</code> and rebuild to display live Google Maps tracking.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Top overlay bar */}
         <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
