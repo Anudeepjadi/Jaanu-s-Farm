@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Map as GoogleMap,
   AdvancedMarker,
@@ -28,6 +28,10 @@ import { useApp } from '../context/AppContext';
 import { formatOrderCode, type Coordinates, type OrderStatus } from '../types';
 import { BrandLogo } from './BrandLogo';
 import deliveryBikeImg from '../assets/images/jaanu_delivery_bike_1798368361777.jpg';
+
+const OpenDeliveryMap = lazy(() =>
+  import('./OpenDeliveryMap').then((m) => ({ default: m.OpenDeliveryMap }))
+);
 
 const HAS_GOOGLE_MAPS_KEY = Boolean(
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? ''
@@ -469,17 +473,22 @@ export const DeliveryScreen: React.FC<DeliveryScreenProps> = ({
             )}
           </GoogleMap>
         ) : (
-          <div className="w-full h-full flex items-center justify-center p-6 bg-[#FAF6EC]">
-            <div className="max-w-sm bg-white rounded-2xl border border-[#E3D7BC] shadow-md p-5 text-center space-y-2">
-              <MapPin className="w-7 h-7 mx-auto text-[#13361C]" />
-              <p className="font-display text-lg font-semibold text-[#13361C]">
-                Google Maps Key Required
-              </p>
-              <p className="text-xs text-[#665B4B] leading-relaxed">
-                Set <code className="px-1 py-0.5 rounded bg-[#FAF6EC] text-[#13361C] font-semibold">VITE_GOOGLE_MAPS_API_KEY</code> in <code className="px-1 py-0.5 rounded bg-[#FAF6EC] text-[#13361C] font-semibold">.env</code> and rebuild to display live Google Maps tracking.
-              </p>
-            </div>
-          </div>
+          <Suspense
+            fallback={
+              <div className="w-full h-full flex items-center justify-center bg-[#FAF6EC]">
+                <div className="w-8 h-8 border-2 border-[#13361C]/25 border-t-[#13361C] rounded-full animate-spin" />
+              </div>
+            }
+          >
+            <OpenDeliveryMap
+              customerPos={customerPos}
+              partnerLocation={partnerLocation}
+              deliveryAddress={deliveryAddress}
+              mapTypeId={mapTypeId}
+              recenterSignal={recenterSignal}
+              onSummary={handleSummary}
+            />
+          </Suspense>
         )}
 
         {/* Top overlay bar */}
