@@ -10,13 +10,15 @@ on:
       - 'public/**'
       - 'index.html'
       - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.json'
       - 'capacitor-ios/**'
       - '.github/workflows/ios-build.yml'
 
+# Queue newer pushes instead of cancelling a build that is already running.
 concurrency:
   group: ios-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   CI: 'true'
@@ -25,7 +27,7 @@ env:
 jobs:
   build-ios:
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,6 +36,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Show build toolchain versions
         run: |
@@ -43,7 +47,7 @@ jobs:
           pod --version
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Build web app
         env:
@@ -51,7 +55,7 @@ jobs:
         run: npm run build
 
       - name: Copy web assets to Capacitor iOS
-        run: npx --no-install cap copy ios
+        run: npx cap copy ios
 
       - name: Verify generated iOS resources
         working-directory: capacitor-ios/App/App
@@ -68,9 +72,9 @@ jobs:
           fi
           ls -la
 
-      - name: Install CocoaPods dependencies (local only)
+      - name: Install CocoaPods dependencies
         working-directory: capacitor-ios/App
-        timeout-minutes: 3
+        timeout-minutes: 10
         run: |
           pod install --no-repo-update --verbose
           test -f Podfile.lock
@@ -79,7 +83,7 @@ jobs:
 
       - name: Build unsigned iOS app
         working-directory: capacitor-ios/App
-        timeout-minutes: 6
+        timeout-minutes: 25
         run: |
           xcodebuild \
             -workspace App.xcworkspace \
