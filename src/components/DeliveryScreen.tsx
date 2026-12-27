@@ -12,7 +12,6 @@ import {
   Phone,
   MessageSquare,
   MapPin,
-  Home as HomeIcon,
   Receipt,
   Package,
   CheckCircle2,
@@ -28,6 +27,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatOrderCode, type Coordinates, type OrderStatus } from '../types';
 import { BrandLogo } from './BrandLogo';
+import deliveryBikeImg from '../assets/images/jaanu_delivery_bike_1798368361777.jpg';
 
 interface DeliveryScreenProps {
   orderId: string;
@@ -386,27 +386,56 @@ export const DeliveryScreen: React.FC<DeliveryScreenProps> = ({
             onSummary={handleSummary}
           />
 
+          {/* Customer drop-off pin — Jaanu's Farm logo teardrop location marker */}
           <AdvancedMarker
             position={customerPos}
             title="Delivery Address"
+            zIndex={20}
             onClick={() => setActiveInfo('customer')}
           >
-            <div className="w-9 h-9 rounded-full bg-[#13361C] border-[3px] border-[#FBF6E9] shadow-lg flex items-center justify-center">
-              <HomeIcon className="w-4 h-4 text-[#E6D4A3]" />
+            <div className="flex flex-col items-center cursor-pointer transition-transform hover:scale-105">
+              <div className="w-11 h-11 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#E6D4A3]/90 shadow-xl flex items-center justify-center overflow-hidden p-0.5">
+                <BrandLogo size="sm" ring={false} className="w-full h-full" />
+              </div>
+              <div className="w-3 h-3 bg-[#13361C] rotate-45 -mt-2 border-r border-b border-[#E6D4A3]/70 shadow-sm" />
+              <div className="w-5 h-1.5 rounded-full bg-[#13361C]/30 blur-[1px] mt-0.5" />
             </div>
           </AdvancedMarker>
 
-          {partnerLocation && (
-            <AdvancedMarker
-              position={partnerLocation}
-              title="Jaanu's Farm Express"
-              onClick={() => setActiveInfo('partner')}
-            >
-              <div className="w-10 h-10 rounded-full bg-[#4F3017] border-[3px] border-[#FBF6E9] shadow-xl flex items-center justify-center">
-                <Bike className="w-5 h-5 text-[#E6D4A3]" />
-              </div>
-            </AdvancedMarker>
-          )}
+          {/* Delivery partner — Zomato/Blinkit-style Jaanu's Farm scooter rider */}
+          {partnerLocation && (() => {
+            const facingLeft = partnerLocation.lng > customerPos.lng;
+            return (
+              <AdvancedMarker
+                position={partnerLocation}
+                title="Jaanu's Farm Express"
+                zIndex={30}
+                onClick={() => setActiveInfo('partner')}
+              >
+                <div className="relative flex flex-col items-center cursor-pointer transition-transform hover:scale-105">
+                  <div className="relative flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-[#5E8439]/35 animate-ping"
+                    />
+                    <div className="relative w-14 h-14 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#B68B38]/80 shadow-2xl overflow-hidden flex items-center justify-center p-0.5">
+                      <img
+                        src={deliveryBikeImg}
+                        alt="Jaanu's Farm Delivery Bike"
+                        className={`w-full h-full object-contain scale-[1.08] ${
+                          facingLeft ? '-scale-x-[1.08]' : ''
+                        }`}
+                      />
+                    </div>
+                  </div>
+                  <div className="relative z-10 -mt-1 px-2 py-0.5 rounded-full bg-[#13361C] text-[#FBF6E9] text-[9px] leading-none font-bold tracking-wide shadow-md border border-[#E6D4A3]/80 whitespace-nowrap">
+                    Jaanu&apos;s Farm
+                  </div>
+                  <div className="relative z-0 w-2.5 h-2.5 rounded-full bg-[#5E8439] border-2 border-white shadow -mt-0.5" />
+                </div>
+              </AdvancedMarker>
+            );
+          })()}
 
           {activeInfo === 'customer' && (
             <InfoWindow
@@ -436,7 +465,7 @@ export const DeliveryScreen: React.FC<DeliveryScreenProps> = ({
         </GoogleMap>
 
         {/* Top overlay bar */}
-        <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+        <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
           {onBack ? (
             <button
               type="button"
@@ -550,8 +579,12 @@ export const DeliveryScreen: React.FC<DeliveryScreenProps> = ({
           <hr className="border-[#EFE7D6] mb-4" />
 
           <div className="flex items-center gap-3.5 mb-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#13361C] text-[#E6D4A3] flex items-center justify-center shrink-0">
-              <Bike className="w-6 h-6" />
+            <div className="w-14 h-14 rounded-2xl bg-white border border-[#D9C79B] shadow-sm flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+              <img
+                src={deliveryBikeImg}
+                alt="Jaanu's Farm Delivery Bike"
+                className="w-full h-full object-contain scale-[1.06]"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-display text-xl font-semibold text-[#13361C] leading-tight">

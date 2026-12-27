@@ -1,9 +1,9 @@
-import cowMilkImg from '../assets/images/hd_cow_milk_1798366486713.jpg';
-import buffaloMilkImg from '../assets/images/hd_buffalo_milk_1798366487032.jpg';
-import organicMilkImg from '../assets/images/hd_organic_milk_1798366488855.jpg';
+import cowMilkImg from '../assets/images/branded_cow_milk_1798368240697.jpg';
+import buffaloMilkImg from '../assets/images/branded_buffalo_milk_1798368242483.jpg';
+import organicMilkImg from '../assets/images/branded_organic_milk_1798368244200.jpg';
 import paneerImg from '../assets/images/hd_fresh_paneer_1798366489302.jpg';
 import curdImg from '../assets/images/hd_fresh_curd_1798366489662.jpg';
-import gheeImg from '../assets/images/hd_desi_ghee_1798366489015.jpg';
+import gheeImg from '../assets/images/branded_desi_ghee_1798368246085.jpg';
 import type { Product } from '../types';
 
 export const FARM_PRODUCTS: Product[] = [

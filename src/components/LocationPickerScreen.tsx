@@ -205,11 +205,12 @@ export const LocationPickerScreen: React.FC<LocationPickerScreenProps> = ({
               setSelected({ lat: latLng.lat(), lng: latLng.lng() });
             }}
           >
-            <div className="flex flex-col items-center -translate-y-1 cursor-grab active:cursor-grabbing">
-              <div className="w-10 h-10 rounded-full bg-[#13361C] border-[3px] border-[#FBF6E9] shadow-xl flex items-center justify-center">
-                <MapPin className="w-5 h-5 text-[#E6D4A3]" />
+            <div className="flex flex-col items-center cursor-grab active:cursor-grabbing transition-transform active:scale-105">
+              <div className="w-12 h-12 rounded-full bg-white border-[3px] border-[#13361C] ring-2 ring-[#E6D4A3]/90 shadow-xl flex items-center justify-center overflow-hidden p-0.5">
+                <BrandLogo size="sm" ring={false} className="w-full h-full" />
               </div>
-              <div className="w-2.5 h-2.5 bg-[#13361C] rotate-45 -mt-1.5 border-r border-b border-[#FBF6E9]" />
+              <div className="w-3.5 h-3.5 bg-[#13361C] rotate-45 -mt-2 border-r border-b border-[#E6D4A3]/70 shadow-sm" />
+              <div className="w-5 h-1.5 rounded-full bg-[#13361C]/30 blur-[1px] mt-0.5" />
             </div>
           </AdvancedMarker>
         </GoogleMap>
