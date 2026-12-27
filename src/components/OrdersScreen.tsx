@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { MapPin, LocateFixed, ArrowLeft, X } from 'lucide-react';
+import { MapPin, LocateFixed, ArrowLeft, X, FileText } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { updateOrderStatus } from '../services/dataService';
 import { formatOrderCode, type OrderRecord } from '../types';
+import { buildOrderInvoice } from '../utils/invoice';
 import { BrandLogo } from './BrandLogo';
+import { InvoiceModal } from './InvoiceModal';
 
 interface OrdersScreenProps {
   onTrackOrder: (order: OrderRecord) => void;
@@ -32,9 +34,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
   onTrackOrder,
   onBack,
 }) => {
-  const { orders, ordersLoading, showToast } = useApp();
+  const { user, orders, ordersLoading, showToast } = useApp();
   const [activeTab, setActiveTab] = useState<OrderTab>('Active');
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [invoiceOrder, setInvoiceOrder] = useState<OrderRecord | null>(null);
 
   const filtered = orders.filter((o) => {
     if (activeTab === 'Active') {
@@ -215,35 +218,53 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     </span>
                   </div>
 
-                  {isActive && (
-                    <div className="mt-3.5 flex items-center gap-2.5">
+                  <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                    {isActive && (
                       <button
                         type="button"
                         onClick={() => onTrackOrder(order)}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-[#13361C] text-[#FBF6E9] text-xs sm:text-sm font-semibold hover:bg-[#0E2915] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                        className="flex-1 min-w-[120px] py-2.5 px-4 rounded-xl bg-[#13361C] text-[#FBF6E9] text-xs sm:text-sm font-semibold hover:bg-[#0E2915] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                       >
                         <LocateFixed className="w-4 h-4 text-[#E6D4A3]" />
                         <span>Track Order</span>
                       </button>
-                      {canCancel && (
-                        <button
-                          type="button"
-                          disabled={cancellingId === order.id}
-                          onClick={() => void handleCancelOrder(order)}
-                          className="py-2.5 px-3.5 rounded-xl border border-[#E3D7BC] text-[#4F3017] hover:text-red-700 hover:border-red-200 hover:bg-red-50 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
-                        >
-                          <X className="w-4 h-4" />
-                          <span>Cancel</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceOrder(order)}
+                      className={`${
+                        isActive ? 'py-2.5 px-3.5' : 'w-full py-2.5 px-4'
+                      } rounded-xl border border-[#B68B38]/60 bg-[#FAF6EC] text-[#13361C] hover:bg-[#F1E8D2] text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap`}
+                    >
+                      <FileText className="w-4 h-4 text-[#B68B38]" />
+                      <span>View Bill</span>
+                    </button>
+                    {isActive && canCancel && (
+                      <button
+                        type="button"
+                        disabled={cancellingId === order.id}
+                        onClick={() => void handleCancelOrder(order)}
+                        className="py-2.5 px-3.5 rounded-xl border border-[#E3D7BC] text-[#4F3017] hover:text-red-700 hover:border-red-200 hover:bg-red-50 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
+                      >
+                        <X className="w-4 h-4" />
+                        <span>Cancel</span>
+                      </button>
+                    )}
+                  </div>
                 </article>
               );
             })}
           </div>
         )}
       </div>
+
+      {invoiceOrder && (
+        <InvoiceModal
+          invoice={buildOrderInvoice(invoiceOrder, user ?? undefined)}
+          onClose={() => setInvoiceOrder(null)}
+          onDownloaded={(filename) => showToast(`Saved ${filename}`, 'success')}
+        />
+      )}
     </div>
   );
 };

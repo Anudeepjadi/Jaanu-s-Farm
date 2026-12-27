@@ -9,6 +9,7 @@ import {
   ShoppingBag,
   ChevronRight,
   Milk,
+  CalendarClock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { type Product } from '../types';
@@ -18,6 +19,7 @@ import { BrandLogo } from './BrandLogo';
 interface ShopViewProps {
   onOpenLocationPicker: () => void;
   onViewCart: () => void;
+  onOpenPlans?: () => void;
 }
 
 const CATEGORY_TABS = ['All', 'Milk', 'Curd', 'Paneer', 'Ghee'];
@@ -25,6 +27,7 @@ const CATEGORY_TABS = ['All', 'Milk', 'Curd', 'Paneer', 'Ghee'];
 export const ShopView: React.FC<ShopViewProps> = ({
   onOpenLocationPicker,
   onViewCart,
+  onOpenPlans,
 }) => {
   const {
     cart,
@@ -169,6 +172,32 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 </div>
               </div>
             </section>
+
+            {/* Daily / Monthly / Annual Milk Subscription Banner */}
+            {onOpenPlans && (
+              <button
+                type="button"
+                onClick={onOpenPlans}
+                className="w-full text-left rounded-2xl bg-white border border-[#D9C79B] hover:border-[#13361C] hover:bg-[#FDFBF4] transition-colors p-4 flex items-center gap-3.5 shadow-sm"
+              >
+                <div className="w-11 h-11 rounded-xl bg-[#13361C] text-[#E6D4A3] flex items-center justify-center shrink-0">
+                  <CalendarClock className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-[#13361C] leading-tight">
+                    Milk Subscription Plans · Save up to 15%
+                  </p>
+                  <p className="text-xs text-[#665B4B] mt-0.5 truncate">
+                    Daily, alternate-day &amp; day-by-day pricing for Monthly &amp; Annual plans
+                  </p>
+                </div>
+                <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#ECF4EE] text-[#13361C] text-xs font-bold shrink-0">
+                  View Plans
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#4F3017] sm:hidden shrink-0" />
+              </button>
+            )}
 
             {/* Category Segmented Bar */}
             <section>

@@ -7,12 +7,14 @@ import {
   Settings,
   ChevronRight,
   LogOut,
+  CalendarClock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
 
 interface ProfileScreenProps {
   onOpenOrders: () => void;
+  onOpenPlans: () => void;
   onOpenAddresses: () => void;
   onOpenPayments: () => void;
   onLogout: () => void;
@@ -20,6 +22,7 @@ interface ProfileScreenProps {
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onOpenOrders,
+  onOpenPlans,
   onOpenAddresses,
   onOpenPayments,
   onLogout,
@@ -27,6 +30,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const { user, showToast } = useApp();
 
   const items = [
+    { label: 'Milk Subscriptions', icon: CalendarClock, action: onOpenPlans },
     { label: 'My Orders', icon: ShoppingBag, action: onOpenOrders },
     { label: 'Manage Addresses', icon: MapPin, action: onOpenAddresses },
     { label: 'Payment Methods', icon: CreditCard, action: onOpenPayments },

@@ -94,7 +94,7 @@ export type AppScreen =
   | 'home'
   | 'admin';
 
-export type HomeTab = 'home' | 'orders' | 'tracking' | 'cart' | 'profile';
+export type HomeTab = 'home' | 'plans' | 'orders' | 'tracking' | 'cart' | 'profile';
 
 export const DEFAULT_PRODUCTS: Product[] = [
   {
@@ -155,4 +155,54 @@ export function formatOrderCode(orderId: string): string {
   const cleaned = orderId.replace(/^ord[-_]?/i, '').replace(/[^a-zA-Z0-9]/g, '');
   const suffix = (cleaned.length > 6 ? cleaned.slice(-6) : cleaned).toUpperCase();
   return `ORD-${suffix || '000001'}`;
+}
+
+export type SubscriptionFrequency =
+  | 'daily'
+  | 'alternate_days'
+  | 'weekdays'
+  | 'weekends'
+  | 'custom_days';
+
+export type SubscriptionBillingCycle = 'daily' | 'monthly' | 'annual';
+
+export type DeliverySlot =
+  | 'Morning (5:30 – 7:00 AM)'
+  | 'Morning (7:00 – 8:30 AM)'
+  | 'Evening (5:30 – 7:00 PM)';
+
+export type SubscriptionStatus = 'Active' | 'Paused' | 'Cancelled';
+
+export interface MilkSubscription {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  phone: string;
+  address: string;
+  productId: string;
+  productTitle: string;
+  unitPrice: number;
+  quantity: number;
+  frequency: SubscriptionFrequency;
+  /** Billing cycle chosen by the customer. */
+  billingCycle?: SubscriptionBillingCycle;
+  /** Selected days of week (0=Sun..6=Sat) when frequency is custom_days. */
+  customDays?: number[];
+  /** Optional per-weekday bottle override (0=Sun..6=Sat) for day-by-day plans. */
+  dailyQuantities?: Record<number, number>;
+  /** Discount percentage applied for monthly/annual cycles. */
+  discountPercent?: number;
+  /** Effective per-bottle price after cycle discount. */
+  effectiveUnitPrice?: number;
+  /** Precomputed total price for the selected billing cycle. */
+  planTotal?: number;
+  /** YYYY-MM-DD start date (also anchors alternate-day parity). */
+  startDate: string;
+  deliverySlot: DeliverySlot;
+  status: SubscriptionStatus;
+  /** Optional YYYY-MM-DD pause start/end dates (inclusive). */
+  pausedFrom?: string;
+  pausedUntil?: string;
+  notes?: string;
+  updatedAt: number;
 }

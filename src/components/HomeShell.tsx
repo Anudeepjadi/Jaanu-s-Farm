@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Home, ReceiptText, Bike, ShoppingCart, User } from 'lucide-react';
+import { Home, ReceiptText, Bike, ShoppingCart, User, CalendarClock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { HomeTab, OrderRecord } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -11,6 +11,7 @@ import { ProfileScreen } from './ProfileScreen';
 import { LocationPickerScreen } from './LocationPickerScreen';
 import { ManageAddressesScreen } from './ManageAddressesScreen';
 import { PaymentMethodsScreen } from './PaymentMethodsScreen';
+import { UserSubscriptionsScreen } from './UserSubscriptionsScreen';
 
 interface HomeShellProps {
   onLogout: () => void;
@@ -37,11 +38,13 @@ export const HomeShell: React.FC<HomeShellProps> = ({ onLogout }) => {
 
   const navItems: { id: HomeTab; label: string; icon: typeof Home }[] = [
     { id: 'home', label: 'Home', icon: Home },
+    { id: 'plans', label: 'Plans', icon: CalendarClock },
     { id: 'orders', label: 'Orders', icon: ReceiptText },
     { id: 'tracking', label: 'Tracking', icon: Bike },
     { id: 'cart', label: 'Cart', icon: ShoppingCart },
     { id: 'profile', label: 'Profile', icon: User },
   ];
+  const mobileNavItems = navItems.filter((n) => n.id !== 'plans');
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF6EC]">
@@ -109,8 +112,11 @@ export const HomeShell: React.FC<HomeShellProps> = ({ onLogout }) => {
           <ShopView
             onOpenLocationPicker={() => setShowLocationPicker(true)}
             onViewCart={() => setTab('cart')}
+            onOpenPlans={() => setTab('plans')}
           />
         )}
+
+        {tab === 'plans' && <UserSubscriptionsScreen />}
 
         {tab === 'orders' && (
           <OrdersScreen
@@ -150,6 +156,7 @@ export const HomeShell: React.FC<HomeShellProps> = ({ onLogout }) => {
         {tab === 'profile' && (
           <ProfileScreen
             onOpenOrders={() => setTab('orders')}
+            onOpenPlans={() => setTab('plans')}
             onOpenAddresses={() => setShowAddresses(true)}
             onOpenPayments={() => setShowPayments(true)}
             onLogout={onLogout}
@@ -159,7 +166,7 @@ export const HomeShell: React.FC<HomeShellProps> = ({ onLogout }) => {
 
       {/* Mobile Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/98 backdrop-blur border-t border-[#E3D7BC] grid grid-cols-5">
-        {navItems.map((item) => {
+        {mobileNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = tab === item.id;
           return (

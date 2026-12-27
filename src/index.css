@@ -95,3 +95,49 @@ body {
   mask-image: radial-gradient(ellipse 46% 36% at 50% 51%, #000 72%, transparent 98%);
   -webkit-mask-image: radial-gradient(ellipse 46% 36% at 50% 51%, #000 72%, transparent 98%);
 }
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .jaanu-print-overlay {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+  .jaanu-print-shell {
+    max-height: none !important;
+    max-width: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+  .jaanu-print-scroll {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .jaanu-print-bill,
+  .jaanu-print-bill * {
+    visibility: visible !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .jaanu-print-bill {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border-radius: 12px !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

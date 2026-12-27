@@ -24,6 +24,7 @@ import type {
   CartItem,
   Coordinates,
   ManagedUserRecord,
+  MilkSubscription,
   OrderRecord,
   OrderStatus,
   PaymentMethodRecord,
@@ -73,6 +74,7 @@ const KEYS = {
   PARTNER_LOCATIONS: 'jaanus_farm_partner_locations',
   ADDRESSES: 'jaanus_farm_addresses',
   PAYMENT_METHODS: 'jaanus_farm_payment_methods',
+  SUBSCRIPTIONS: 'jaanus_farm_subscriptions',
 };
 
 const DEFAULT_ADDRESSES = [
@@ -773,4 +775,210 @@ export function addSavedPaymentMethod(record: PaymentMethodRecord): void {
   );
   if (isDuplicate) return;
   savePaymentMethods([record, ...existing]);
+}
+
+// ─── Recurring Milk Subscriptions API ───────────────────────────────────────
+
+function getLocalIsoDate(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getSeededSubscriptions(): MilkSubscription[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'sub-ramesh-cow',
+      customerName: 'Ramesh Kumar',
+      customerEmail: 'ramesh@example.com',
+      phone: '+91 98480 11223',
+      address: 'Plot 12, Road 1, Vaishnavi Nagar, Suraram, Hyderabad',
+      productId: 'cow-milk',
+      productTitle: 'Cow Milk',
+      unitPrice: 50,
+      quantity: 2,
+      frequency: 'alternate_days',
+      startDate: getLocalIsoDate(0),
+      deliverySlot: 'Morning (5:30 – 7:00 AM)',
+      status: 'Active',
+      notes: 'Ring bell once and leave in insulated bag near gate.',
+      updatedAt: now,
+    },
+    {
+      id: 'sub-anitha-buffalo',
+      customerName: 'Anitha Reddy',
+      customerEmail: 'anitha.reddy@example.com',
+      phone: '+91 90001 44556',
+      address: 'Flat 304, Sai Krupa Residency, Kukatpally, Hyderabad',
+      productId: 'buffalo-milk',
+      productTitle: 'Buffalo Milk',
+      unitPrice: 60,
+      quantity: 1,
+      frequency: 'alternate_days',
+      startDate: getLocalIsoDate(1),
+      deliverySlot: 'Morning (7:00 – 8:30 AM)',
+      status: 'Active',
+      notes: 'Prefers chilled glass bottle handover at door.',
+      updatedAt: now,
+    },
+    {
+      id: 'sub-suresh-organic',
+      customerName: 'Suresh Singh',
+      customerEmail: 'suresh@example.com',
+      phone: '+91 99890 33445',
+      address: 'Villa 9, Green Meadows, Hitech City, Hyderabad',
+      productId: 'organic-milk',
+      productTitle: 'Organic Milk',
+      unitPrice: 70,
+      quantity: 2,
+      frequency: 'daily',
+      startDate: getLocalIsoDate(-14),
+      deliverySlot: 'Morning (5:30 – 7:00 AM)',
+      status: 'Active',
+      updatedAt: now,
+    },
+    {
+      id: 'sub-lakshmi-cow',
+      customerName: 'Lakshmi Devi',
+      customerEmail: 'lakshmi.d@example.com',
+      phone: '+91 97011 77889',
+      address: 'H.No 4-2-18, Bowenpally, Secunderabad',
+      productId: 'cow-milk',
+      productTitle: 'Cow Milk',
+      unitPrice: 50,
+      quantity: 1,
+      frequency: 'weekdays',
+      startDate: getLocalIsoDate(-10),
+      deliverySlot: 'Evening (5:30 – 7:00 PM)',
+      status: 'Active',
+      updatedAt: now,
+    },
+    {
+      id: 'sub-priya-buffalo',
+      customerName: 'Priya Nair',
+      customerEmail: 'priya.nair@example.com',
+      phone: '+91 98660 22990',
+      address: 'Flat 502, Pearl Towers, Madhapur, Hyderabad',
+      productId: 'buffalo-milk',
+      productTitle: 'Buffalo Milk',
+      unitPrice: 60,
+      quantity: 2,
+      frequency: 'daily',
+      startDate: getLocalIsoDate(-20),
+      deliverySlot: 'Morning (7:00 – 8:30 AM)',
+      status: 'Paused',
+      pausedFrom: getLocalIsoDate(0),
+      pausedUntil: getLocalIsoDate(4),
+      notes: 'Out of station for family function.',
+      updatedAt: now,
+    },
+  ];
+}
+
+function readLocalSubscriptions(): MilkSubscription[] {
+  const existing = readJson<MilkSubscription[] | null>(KEYS.SUBSCRIPTIONS, null);
+  if (Array.isArray(existing)) return existing;
+  const seeded = getSeededSubscriptions();
+  writeJson(KEYS.SUBSCRIPTIONS, seeded);
+  return seeded;
+}
+
+export function subscribeAllSubscriptions(
+  cb: (subscriptions: MilkSubscription[]) => void
+): () => void {
+  if (fbDb) {
+    const subsRef = ref(fbDb, 'subscriptions');
+    return onValue(subsRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data || typeof data !== 'object') {
+        cb(readLocalSubscriptions());
+        return;
+      }
+      const list: MilkSubscription[] = Object.entries(data)
+        .map(([id, value]) => ({
+          ...(value as MilkSubscription),
+          id,
+        }))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      cb(list);
+    });
+  }
+
+  const emit = () => {
+    const list = readLocalSubscriptions();
+    cb([...list].sort((a, b) => a.customerName.localeCompare(b.customerName)));
+  };
+  emit();
+  return subscribeKey(KEYS.SUBSCRIPTIONS, emit);
+}
+
+export async function updateSubscription(
+  subscriptionId: string,
+  patch: Partial<Omit<MilkSubscription, 'id'>>
+): Promise<void> {
+  const updatedPatch = {
+    ...patch,
+    updatedAt: Date.now(),
+  };
+
+  if (fbDb) {
+    try {
+      await update(ref(fbDb, `subscriptions/${subscriptionId}`), updatedPatch);
+      return;
+    } catch {
+      // fallback to local store
+    }
+  }
+
+  const list = readLocalSubscriptions();
+  const next = list.map((sub) =>
+    sub.id === subscriptionId ? { ...sub, ...updatedPatch } : sub
+  );
+  writeJson(KEYS.SUBSCRIPTIONS, next);
+}
+
+export async function createSubscription(
+  input: Omit<MilkSubscription, 'id' | 'updatedAt'>
+): Promise<MilkSubscription> {
+  const id = generateId('sub');
+  const record: MilkSubscription = {
+    ...input,
+    id,
+    updatedAt: Date.now(),
+  };
+
+  if (fbDb) {
+    try {
+      await set(ref(fbDb, `subscriptions/${id}`), record);
+      return record;
+    } catch {
+      // fallback to local store
+    }
+  }
+
+  const list = readLocalSubscriptions();
+  writeJson(KEYS.SUBSCRIPTIONS, [record, ...list]);
+  return record;
+}
+
+export function subscribeUserSubscriptions(
+  userEmail: string | undefined,
+  cb: (subscriptions: MilkSubscription[]) => void
+): () => void {
+  const normalized = (userEmail || '').trim().toLowerCase();
+  return subscribeAllSubscriptions((all) => {
+    if (!normalized) {
+      cb([]);
+      return;
+    }
+    cb(
+      all
+        .filter((s) => s.customerEmail.trim().toLowerCase() === normalized)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    );
+  });
 }
