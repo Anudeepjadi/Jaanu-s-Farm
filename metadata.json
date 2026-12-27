@@ -1,0 +1,5 @@
+{
+  "name": "Jaanu's Farm",
+  "description": "Jaanu's Farm - Fresh Milk Delivery App with hyper-local ordering, cart checkout, live delivery tracking, and admin dashboard.",
+  "requestFramePermissions": ["geolocation"]
+}

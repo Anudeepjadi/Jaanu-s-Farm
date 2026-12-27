@@ -1,130 +1,42 @@
-# 🥛 Jaanu's Farm - Fresh Milk Delivery App
+# Jaanu's Farm - Fresh Milk Delivery App
 
-> Premium Fresh Milk Delivery at Your Doorstep
+A React, TypeScript, and Vite web application rewritten from the original Flutter project. Preserves the full customer ordering experience, live delivery tracking, location picker, and admin dashboard.
 
-A modern Flutter-based mobile application for ordering and receiving fresh milk delivery from Janus Farm. Built with a clean user experience, order management, and real-time delivery updates.
+## Features
 
----
+- **Splash & Onboarding**: Animated intro screen (`Milk.json` via Lottie) routing to Login or Home.
+- **Authentication**: Email/password login, customer sign-up with OTP verification (test code `123456`), and admin login (`admin` / `admin123`).
+- **Shop & Catalog**: Location header with GPS refresh, debounced search, category filters (`Milk`, `Curd`, `Paneer`, `Ghee`, `Cheese`), bestseller cards (`Cow Milk`, `Buffalo Milk`, `Organic Milk`, `Paneer`), shimmer loading state, quantity steppers, and floating cart bar.
+- **Checkout & Cart**: Delivery address selection, item quantity adjustments, payment method selection (`UPI`, `Card`, `Net Banking`, `COD`), itemized bill (`₹15` delivery fee + `₹2` handling charge), simulated payment flow, and order confirmation modal.
+- **My Orders**: `Active`, `Delivered`, and `Cancelled` tabs with status labels and direct tracking links.
+- **Live Delivery Tracking**: Interactive Leaflet map showing customer and delivery partner pins, OSRM driving route polyline with ETA/distance calculation, 4-step delivery stepper, and real-time sync.
+- **Location Picker**: Interactive Leaflet map with click-to-pin, browser geolocation, and Nominatim address autocomplete.
+- **Profile Management**: Manage saved delivery addresses and payment methods (persisted locally).
+- **Admin Dashboard**: Real-time order metrics, status advancement (`Placed` → `Processing` → `Picked Up` → `On the Way` → `Delivered`), map preview, browser GPS broadcasting, and user management screen.
 
-## ✨ Features
-
-- 🎯 Easy ordering experience
-- 📍 Real-time delivery tracking
-- 🔔 Order notifications and updates
-- 💳 Secure checkout and payment flow
-- ⭐ Ratings and reviews
-- 🏠 Saved delivery addresses
-- 💰 Offers and discounts
-- 📅 Scheduled recurring deliveries
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Flutter SDK: https://docs.flutter.dev/get-started/install
-- Android Studio / Xcode
-- Git
-
-### Install
+## Getting Started
 
 ```bash
-git clone https://github.com/Anudeepjadi/Anudeep.git
-cd Anudeep
-flutter pub get
+npm install
+npm run dev
 ```
 
-### Run the app
+The development server listens on `http://0.0.0.0:3000`.
 
-```bash
-# Android
-flutter run -d android
+### Optional Firebase Configuration
 
-# iOS
-flutter run -d ios
+By default, the app uses a reactive `localStorage` + `BroadcastChannel` store so orders, users, and live GPS updates work immediately across tabs without external keys. To connect to your own Firebase project (Auth + Realtime Database), copy `.env.example` to `.env` and populate the `VITE_FIREBASE_*` variables.
 
-# Web
-flutter run -d web
-```
+## Tech Stack
 
-### Build release
+- React 18 & TypeScript
+- Vite 6 & Tailwind CSS v4
+- Leaflet (OpenStreetMap), OSRM routing, Nominatim geocoding
+- Lottie (`lottie-react`)
+- Lucide React icons
+- Optional Firebase Web SDK (Auth + Realtime Database)
 
-```bash
-flutter build apk --release
-flutter build ios --release
-```
+## Notes & Limitations
 
----
-
-## 📂 Project structure
-
-```text
-Anudeep/
-├── lib/
-│   ├── main.dart
-│   ├── screens/
-│   ├── models/
-│   ├── widgets/
-│   ├── services/
-│   └── utils/
-├── assets/
-├── test/
-├── pubspec.yaml
-├── README.md
-└── .gitignore
-```
-
----
-
-## 🧠 How it works
-
-1. User signs in or creates an account.
-2. User browses fresh milk products and selects quantity.
-3. Product is added to the cart.
-4. User chooses delivery address and payment method.
-5. Order is confirmed and payment is processed.
-6. Delivery partner receives the request.
-7. User tracks live delivery status.
-8. Order is delivered and feedback is collected.
-
-```text
-Login → Browse → Cart → Checkout → Confirm → Track → Deliver
-```
-
----
-
-## 🛠️ Tech stack
-
-- Flutter
-- Dart
-- Firebase / backend services (if used in the app)
-- Google Maps / live tracking integrations (if used)
-
----
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Open a pull request
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
----
-
-## 👨‍💻 Author
-
-Anudeep Jadi
-
----
-
-## 🔗 Useful links
-
-- GitHub: https://github.com/Anudeepjadi/Anudeep
-- Issues: https://github.com/Anudeepjadi/Anudeep/issues
+- Payment processing in `CartScreen` / `AppContext` is a simulated delay placeholder (`TODO`: integrate Razorpay/Stripe and server-side verification for production).
+- Partner GPS broadcasting relies on the browser Geolocation API (`navigator.geolocation.watchPosition`), which requires user permission and HTTPS in production.
