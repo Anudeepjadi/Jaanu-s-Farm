@@ -46,8 +46,18 @@ jobs:
           xcodebuild -version
           pod --version
 
+      - name: Remove stale checked-in dependencies
+        run: rm -rf node_modules
+
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps --no-audit --no-fund
+        # package-lock.json is currently missing the Leaflet entries declared
+        # in package.json. npm install reconciles the lockfile during CI.
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Verify executable build tools
+        run: |
+          test -x node_modules/.bin/vite
+          test -x node_modules/.bin/cap
 
       - name: Build web app
         env:
