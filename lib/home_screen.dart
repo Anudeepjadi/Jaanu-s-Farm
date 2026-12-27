@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'profile_screen.dart';
 import 'delivery_screen.dart';
-import 'location_picker_screen.dart';
 import 'orders_screen.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lottie/lottie.dart';
@@ -12,6 +11,10 @@ import 'firebase_service.dart';
 import 'providers/cart_provider.dart';
 import 'providers/location_provider.dart';
 import 'providers/payment_provider.dart';
+import 'maps/models/farm_models.dart';
+import 'maps/providers/saved_addresses_provider.dart';
+import 'maps/screens/address_picker_screen.dart';
+import 'maps/screens/farm_map_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   final String? name;
@@ -83,8 +86,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final itemsSnapshot = List<Map<String, dynamic>>.from(cartItems);
           final double grandTotal = ref.read(cartProvider.notifier).grandTotal;
           final locationState = ref.read(locationProvider);
-          final address = locationState.address;
-          final latLng = locationState.coordinates;
+          final savedAddress = ref.read(savedAddressesProvider).selectedAddress;
+          final address = savedAddress?.formattedFullAddress ?? locationState.address;
+          final lat = savedAddress?.latitude ?? locationState.coordinates?.latitude;
+          final lng = savedAddress?.longitude ?? locationState.coordinates?.longitude;
 
           // Clear cart & switch tab IMMEDIATELY
           ref.read(cartProvider.notifier).clearCart();
@@ -95,14 +100,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             itemsSnapshot,
             grandTotal,
             address,
-            lat: latLng?.latitude,
-            lng: latLng?.longitude,
+            lat: lat,
+            lng: lng,
           );
           if (orderId != null && mounted) {
             setState(() {
               _activeOrderId = orderId;
-              _activeOrderLat = latLng?.latitude;
-              _activeOrderLng = latLng?.longitude;
+              _activeOrderLat = lat;
+              _activeOrderLng = lng;
             });
           }
         },
@@ -190,12 +195,15 @@ class _ShopViewState extends ConsumerState<ShopView> {
   }
 
   Future<void> _updateLocation() async {
-    final LatLng? result = await Navigator.push<LatLng>(
+    final SavedAddress? result = await Navigator.push<SavedAddress>(
       context,
-      MaterialPageRoute(builder: (context) => const LocationPickerScreen()),
+      MaterialPageRoute(builder: (context) => const AddressPickerScreen()),
     );
     if (result != null && mounted) {
-      ref.read(locationProvider.notifier).updateLocation(result);
+      ref.read(locationProvider.notifier).setAddressDirectly(
+            LatLng(result.latitude, result.longitude),
+            result.formattedFullAddress,
+          );
     }
   }
 
@@ -346,6 +354,83 @@ class _ShopViewState extends ConsumerState<ShopView> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+
+              // 3D INTERACTIVE FARM MAP CARD
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const FarmMapScreen()),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF1B5E20), Color(0xFF2E7D32)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF1B5E20).withValues(alpha: 0.22),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.view_in_ar_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Explore Jaanu's Farm in 3D",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  "Tour cattle sheds, milking parlor & cold chain",
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -704,6 +789,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
     final locationState = ref.watch(locationProvider);
+    final savedAddr = ref.watch(savedAddressesProvider).selectedAddress;
     double itemTotal = ref.read(cartProvider.notifier).itemTotal;
     double grandTotal = ref.read(cartProvider.notifier).grandTotal;
 
@@ -729,24 +815,57 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         padding: const EdgeInsets.all(15),
                         child: Row(
                           children: [
-                            Icon(Icons.gps_fixed, color: Theme.of(context).colorScheme.primary),
+                            Icon(savedAddr?.label.icon ?? Icons.gps_fixed, color: Theme.of(context).colorScheme.primary),
                             const SizedBox(width: 15),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Row(
+                                  Row(
                                     children: [
-                                      Text("Delivering to Home", style: TextStyle(fontWeight: FontWeight.bold)),
-                                      SizedBox(width: 5),
-                                      Icon(Icons.verified, color: Colors.blue, size: 14),
+                                      Text(
+                                        "Delivering to ${savedAddr?.title ?? 'Home'}",
+                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      const Icon(Icons.verified, color: Colors.green, size: 14),
                                     ],
                                   ),
-                                  Text(locationState.address, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                  Text(
+                                    savedAddr?.formattedFullAddress ?? locationState.address,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                  ),
                                 ],
                               ),
                             ),
-                            TextButton(onPressed: () {}, child: Text("CHANGE", style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold))),
+                            TextButton(
+                              onPressed: () async {
+                                final SavedAddress? picked = await Navigator.push<SavedAddress>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => AddressPickerScreen(
+                                      initialAddress: savedAddr,
+                                      isCheckoutConfirmation: true,
+                                    ),
+                                  ),
+                                );
+                                if (picked != null && mounted) {
+                                  ref.read(locationProvider.notifier).setAddressDirectly(
+                                        LatLng(picked.latitude, picked.longitude),
+                                        picked.formattedFullAddress,
+                                      );
+                                }
+                              },
+                              child: Text(
+                                "CHANGE",
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),

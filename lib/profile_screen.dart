@@ -5,6 +5,7 @@ import 'manage_addresses_screen.dart';
 import 'payment_methods_screen.dart';
 import 'orders_screen.dart';
 import 'login_screen.dart';
+import 'maps/screens/farm_map_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String? name;
@@ -119,6 +120,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const PaymentMethodsScreen()),
+              );
+            }),
+            profileOption(context, Icons.view_in_ar_rounded, "Explore 3D Farm", () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FarmMapScreen()),
               );
             }),
             profileOption(context, Icons.notifications, "Notifications", () {}),

@@ -67,6 +67,15 @@ class LocationNotifier extends StateNotifier<LocationState> {
     }
   }
 
+  /// Sets both coordinates and a resolved address directly (e.g., from AddressPickerScreen).
+  void setAddressDirectly(LatLng coordinates, String address) {
+    state = state.copyWith(
+      coordinates: coordinates,
+      address: address,
+      isLoading: false,
+    );
+  }
+
   Future<void> refreshCurrentLocation() async {
     state = state.copyWith(isLoading: true);
     await _initLocation();

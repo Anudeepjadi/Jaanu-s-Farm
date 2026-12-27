@@ -118,7 +118,10 @@ class OrdersScreen extends ConsumerWidget {
         if (order['status'] == 'Delivered') statusColor = Colors.green;
         if (order['status'] == 'Cancelled') statusColor = Colors.red;
         if (order['status'] == 'On the Way') statusColor = Colors.blue;
-        if (order['status'] == 'Picked Up') statusColor = Colors.deepPurple;
+        if (order['status'] == 'Picked Up' || order['status'] == 'Dispatched') {
+          statusColor = const Color(0xFF00897B);
+        }
+        if (order['status'] == 'Preparing') statusColor = const Color(0xFFF57C00);
 
         return Card(
           elevation: 2,
