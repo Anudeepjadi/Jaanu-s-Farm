@@ -7,14 +7,17 @@ interface SplashScreenProps {
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
-  const [progress, setProgress] = useState(0);
-  const [animReady, setAnimReady] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const finishedRef = useRef(false);
 
   const finish = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    onComplete();
+    setLeaving(true);
+    window.setTimeout(() => {
+      onComplete();
+    }, 220);
   }, [onComplete]);
 
   // Honor ?autostart=1 for instant entry when requested
@@ -22,34 +25,41 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') {
-        finish();
+        finishedRef.current = true;
+        onComplete();
         return;
       }
     }
-    // Safety fallback only in case Milk.json fails to load or animation doesn't fire onComplete
     const safetyTimer = window.setTimeout(() => {
       finish();
-    }, 9500);
+    }, 8000);
     return () => window.clearTimeout(safetyTimer);
-  }, [finish]);
+  }, [finish, onComplete]);
 
-  const handleLoaded = useCallback(() => {
-    setAnimReady(true);
-  }, []);
-
+  // Update progress bar directly on DOM node to avoid 60fps React re-renders
   const handleFrame = useCallback((p: number) => {
-    setProgress(p);
+    const el = progressBarRef.current;
+    if (el) {
+      const pct = Math.max(6, Math.round(p * 100));
+      el.style.transform = `scaleX(${pct / 100})`;
+    }
   }, []);
 
   const handleAnimComplete = useCallback(() => {
-    setProgress(1);
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = 'scaleX(1)';
+    }
     window.setTimeout(() => {
       finish();
-    }, 280);
+    }, 180);
   }, [finish]);
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#FAF6EC] via-[#FBF8F0] to-[#F1E8D2] px-6 py-10 text-center">
+    <div
+      className={`min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#FAF6EC] via-[#FBF8F0] to-[#F1E8D2] px-6 py-10 text-center transition-opacity duration-200 ease-out ${
+        leaving ? 'opacity-0' : 'opacity-100'
+      }`}
+    >
       <div className="flex flex-col items-center max-w-sm w-full">
         <div className="p-2 rounded-full bg-white/90 ring-2 ring-[#D9C79B] shadow-md shadow-[#13361C]/10">
           <BrandLogo size="lg" ring={false} />
@@ -62,13 +72,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
           Pure as Mother&apos;s Milk
         </p>
 
-        {/* Full-size Milk.json Lottie showcase playing smoothly at natural pace */}
+        {/* Bundled Milk.json Lottie playing immediately on frame 1 at 60fps */}
         <div className="mt-3 w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
           <MilkAnimation
             className="w-full h-full"
             loop={false}
             speed={1}
-            onLoaded={handleLoaded}
             onEnterFrame={handleFrame}
             onComplete={handleAnimComplete}
           />
@@ -77,8 +86,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
         <div className="w-48 mt-1">
           <div className="h-1.5 w-full rounded-full bg-[#E3D7BC] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#13361C] to-[#5E8439] transition-[width] duration-100 ease-linear"
-              style={{ width: `${Math.round((animReady ? Math.max(0.06, progress) : 0.04) * 100)}%` }}
+              ref={progressBarRef}
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#13361C] to-[#5E8439]"
+              style={{ transform: 'scaleX(0.06)', willChange: 'transform' }}
             />
           </div>
         </div>

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Lottie, { type LottieRefCurrentProps } from 'lottie-react';
-import { Milk } from 'lucide-react';
+import milkAnimationData from '../assets/animations/Milk.json';
 
 interface MilkAnimationProps {
   className?: string;
@@ -18,27 +18,10 @@ interface LottieJson {
   [key: string]: unknown;
 }
 
-let cachedAnimation: LottieJson | null = null;
-let inflightPromise: Promise<LottieJson | null> | null = null;
+const ANIMATION_DATA = milkAnimationData as LottieJson;
 
 export function preloadMilkAnimation(): Promise<LottieJson | null> {
-  if (cachedAnimation) return Promise.resolve(cachedAnimation);
-  if (inflightPromise) return inflightPromise;
-  inflightPromise = fetch('/assets/animations/Milk.json')
-    .then((res) => (res.ok ? (res.json() as Promise<LottieJson>) : null))
-    .then((json) => {
-      if (json) {
-        cachedAnimation = json;
-      }
-      return json;
-    })
-    .catch(() => null);
-  return inflightPromise;
-}
-
-// Kick off preload immediately at module evaluation so Milk.json is warm before first paint finishes
-if (typeof window !== 'undefined') {
-  void preloadMilkAnimation();
+  return Promise.resolve(ANIMATION_DATA);
 }
 
 export const MilkAnimation: React.FC<MilkAnimationProps> = ({
@@ -49,63 +32,45 @@ export const MilkAnimation: React.FC<MilkAnimationProps> = ({
   onComplete,
   onEnterFrame,
 }) => {
-  const [data, setData] = useState<LottieJson | null>(cachedAnimation);
   const lottieRef = useRef<LottieRefCurrentProps | null>(null);
   const reportedRef = useRef(false);
+  const onEnterFrameRef = useRef(onEnterFrame);
+  onEnterFrameRef.current = onEnterFrame;
 
   useEffect(() => {
-    let active = true;
-    if (cachedAnimation) {
-      setData(cachedAnimation);
-      return;
-    }
-    void preloadMilkAnimation().then((json) => {
-      if (active && json) {
-        setData(json);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!data) return;
     if (lottieRef.current) {
       lottieRef.current.setSpeed(speed);
     }
     if (!reportedRef.current && onLoaded) {
       reportedRef.current = true;
-      const fr = data.fr || 60;
-      const ip = data.ip || 0;
-      const op = data.op || 300;
+      const fr = ANIMATION_DATA.fr || 60;
+      const ip = ANIMATION_DATA.ip || 0;
+      const op = ANIMATION_DATA.op || 240;
       onLoaded(Math.max(1, (op - ip) / fr / speed));
     }
-  }, [data, speed, onLoaded]);
-
-  if (!data) {
-    return (
-      <div
-        className={`${className} flex items-center justify-center rounded-full bg-[#EDE2C6]/60 text-[#13361C]`}
-      >
-        <Milk className="w-1/2 h-1/2 stroke-[1.5] animate-pulse" />
-      </div>
-    );
-  }
+  }, [speed, onLoaded]);
 
   return (
-    <div className={className}>
+    <div
+      className={className}
+      style={{ transform: 'translateZ(0)', willChange: 'transform' }}
+    >
       <Lottie
         lottieRef={lottieRef}
-        animationData={data}
+        animationData={ANIMATION_DATA}
         loop={loop}
         autoplay
+        rendererSettings={{
+          preserveAspectRatio: 'xMidYMid meet',
+          progressiveLoad: false,
+        }}
         onComplete={onComplete}
         onEnterFrame={(e) => {
-          if (!onEnterFrame) return;
+          const cb = onEnterFrameRef.current;
+          if (!cb) return;
           const ev = e as { currentTime?: number; totalTime?: number };
           if (ev.totalTime && ev.totalTime > 0 && typeof ev.currentTime === 'number') {
-            onEnterFrame(Math.min(1, Math.max(0, ev.currentTime / ev.totalTime)));
+            cb(Math.min(1, Math.max(0, ev.currentTime / ev.totalTime)));
           }
         }}
         className="w-full h-full"
